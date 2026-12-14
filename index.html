@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BELLY Power Analyzer">
+<link rel="manifest" href="manifest.json">
+<title>BELLY Engineering | Power Bank Analyzer</title>
+<style>
+:root{--bg:#07101d;--panel:#101c2d;--panel2:#14243a;--line:#29415d;--text:#e8f0fa;--muted:#91a4bb;--blue:#38bdf8;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07101d,#0b1728 55%,#08111f);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:1000px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px 18px}.brand{font-size:12px;letter-spacing:2px;color:var(--blue);font-weight:800}.sub{font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:4px}.status{border:1px solid var(--line);padding:7px 10px;border-radius:20px;color:var(--amber);font-size:11px;white-space:nowrap}
+h1{font-size:23px;margin:4px 0 6px;letter-spacing:.2px}.lead{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 16px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}.tab{flex:0 0 auto;border:1px solid var(--line);background:#0d1929;color:var(--muted);padding:10px 13px;border-radius:10px;font-size:12px}.tab.active{background:#12304a;color:#e7f8ff;border-color:#1674a5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:linear-gradient(160deg,#122136,#0e1a2b);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.wide{grid-column:1/-1}.kicker{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}.value{font-size:27px;font-weight:750;margin:7px 0 2px;font-variant-numeric:tabular-nums}.unit{font-size:12px;color:var(--muted)}.accent{color:var(--cyan)}.green{color:var(--green)}.amber{color:var(--amber)}
+.meterbar{height:9px;background:#24364d;border-radius:9px;overflow:hidden;margin-top:12px}.meterbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,#34d399);border-radius:9px;transition:width .2s}
+label{display:block;color:#b8c8da;font-size:12px;margin:10px 0 5px}input,select{width:100%;padding:12px;background:#091524;color:var(--text);border:1px solid #304762;border-radius:9px;font-size:15px;outline:none}input:focus,select:focus{border-color:var(--blue)}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:10px;padding:12px 14px;font-weight:700;font-size:13px;cursor:pointer}.primary{background:linear-gradient(90deg,#0284c7,#0891b2);color:white}.secondary{background:#1b3048;color:#d9e8f7;border:1px solid #38536e}.danger{background:#3b1c2a;color:#fecdd3;border:1px solid #713448}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1}
+.note{font-size:12px;line-height:1.55;color:var(--muted);background:#0a1726;border:1px solid #243a52;border-radius:11px;padding:12px;margin-top:12px}.warning{border-color:#765a25;color:#f8d98b}.ok{color:var(--green)}.hidden{display:none!important}
+canvas{width:100%;height:190px;display:block;background:#0a1726;border:1px solid #233950;border-radius:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 6px;border-bottom:1px solid #263b53;text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}
+.footer{text-align:center;color:#60758e;font-size:10px;padding:24px 0 8px;letter-spacing:1px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wide{grid-column:span 2}.value{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div><div class="brand">BELLY ENGINEERING</div><div class="sub">POWER SYSTEMS • QA / QC</div></div><div class="status" id="connectionStatus">● MANUAL METER INPUT</div></header>
+  <h1>POWER BANK ANALYZER</h1>
+  <p class="lead">ระบบวิเคราะห์พลังงานและประสิทธิภาพการชาร์จ • iPhone X • Orsen by Eloop E43</p>
+  <nav class="tabs">
+    <button class="tab active" data-tab="dashboard">ภาพรวม</button>
+    <button class="tab" data-tab="meter">บันทึก Meter</button>
+    <button class="tab" data-tab="battery">แบตเตอรี่</button>
+    <button class="tab" data-tab="history">ประวัติ / รายงาน</button>
+    <button class="tab" data-tab="settings">ตั้งค่า</button>
+  </nav>
+
+  <section id="dashboard" class="page">
+    <div class="grid">
+      <div class="card"><div class="kicker">Input Voltage</div><div class="value accent" id="vOut">0.00</div><div class="unit">Volt (V)</div></div>
+      <div class="card"><div class="kicker">Input Current</div><div class="value accent" id="aOut">0.000</div><div class="unit">Ampere (A)</div></div>
+      <div class="card"><div class="kicker">Power</div><div class="value green" id="wOut">0.00</div><div class="unit">Watt (W)</div></div>
+      <div class="card"><div class="kicker">Accumulated Energy</div><div class="value" id="whOut">0.000</div><div class="unit">Watt-hour (Wh)</div></div>
+      <div class="card"><div class="kicker">Phone Battery</div><div class="value" id="phoneOut">—</div><div class="unit">iPhone battery (%) • entered manually</div><div class="meterbar"><span id="phoneBar"></span></div></div>
+      <div class="card"><div class="kicker">Estimated Capacity</div><div class="value" id="mahOut">0</div><div class="unit">mAh at selected voltage</div></div>
+      <div class="card"><div class="kicker">Session Duration</div><div class="value" id="durationOut">00:00</div><div class="unit">hh:mm</div></div>
+      <div class="card"><div class="kicker">Estimated Energy Cost</div><div class="value" id="costOut">0.00</div><div class="unit">THB • configurable tariff</div></div>
+      <div class="card wide"><div class="kicker">Power Trend • latest samples</div><canvas id="chart" width="700" height="210"></canvas><div class="unit">กราฟจากค่าที่บันทึกในโปรแกรม ไม่ใช่การอ่านค่าอัตโนมัติจาก USB Meter</div></div>
+      <div class="card wide"><div class="kicker">Engineering Assessment</div><div id="assessment" class="note">กรอกค่า V และ A จาก USB Power Meter เพื่อเริ่มประเมินผล</div></div>
+    </div>
+  </section>
+
+  <section id="meter" class="page hidden">
+    <div class="card">
+      <div class="kicker">USB POWER METER • MANUAL SAMPLE</div>
+      <div class="row">
+        <div><label for="voltage">แรงดันไฟฟ้า (V)</label><input id="voltage" type="number" inputmode="decimal" step="0.01" min="0" placeholder="เช่น 5.10"></div>
+        <div><label for="current">กระแสไฟฟ้า (A)</label><input id="current" type="number" inputmode="decimal" step="0.001" min="0" placeholder="เช่น 1.85"></div>
+      </div>
+      <div class="row">
+        <div><label for="phone">เปอร์เซ็นต์แบตเตอรี่ iPhone X (%)</label><input id="phone" type="number" inputmode="numeric" min="0" max="100" placeholder="เช่น 45"></div>
+        <div><label for="temp">อุณหภูมิที่ Meter แสดง (°C)</label><input id="temp" type="number" inputmode="decimal" step="0.1" placeholder="ถ้ามี"></div>
+      </div>
+      <label for="memo">หมายเหตุ / จุดที่วัด</label><input id="memo" placeholder="เช่น USB-A output / USB-C output">
+      <div class="actions"><button class="primary" id="sampleBtn">บันทึกค่าตัวอย่าง</button><button class="secondary" id="startBtn">เริ่มจับเวลา</button><button class="secondary" id="stopBtn">หยุดจับเวลา</button></div>
+      <div class="note warning"><b>การเชื่อมต่อ:</b> หน้านี้รับค่าที่ผู้ใช้คัดลอกจากหน้าจอ USB Meter ไม่ได้อ่านค่าจากอุปกรณ์โดยตรงบน iPhone X Safari การอ่านอัตโนมัติต้องใช้ Meter ที่มี Bluetooth/โปรโตคอลเปิดเผย หรือฮาร์ดแวร์ที่รองรับและแอปเฉพาะ</div>
+    </div>
+  </section>
+
+  <section id="battery" class="page hidden">
+    <div class="grid">
+      <div class="card wide">
+        <div class="kicker">iPhone X Battery Tracking</div>
+        <label>ระดับแบตเตอรี่ปัจจุบัน (%)</label><input id="phone2" type="number" min="0" max="100" inputmode="numeric" placeholder="0–100">
+        <label>ระดับแบตเตอรี่เริ่มต้น (%)</label><input id="phoneStart" type="number" min="0" max="100" inputmode="numeric" placeholder="เช่น 20">
+        <label>ระดับแบตเตอรี่สิ้นสุด (%)</label><input id="phoneEnd" type="number" min="0" max="100" inputmode="numeric" placeholder="เช่น 80">
+        <div class="note" id="batteryCalc">กรอกระดับเริ่มต้นและสิ้นสุดเพื่อคำนวณเปอร์เซ็นต์ที่เพิ่มขึ้น</div>
+      </div>
+      <div class="card wide">
+        <div class="kicker">Capacity & Energy Calculator</div>
+        <div class="row">
+          <div><label>แรงดันอ้างอิง (V)</label><input id="refVoltage" type="number" value="3.7" step="0.1" min="0.1"></div>
+          <div><label>ประสิทธิภาพโดยประมาณ (%)</label><input id="efficiency" type="number" value="85" min="1" max="100"></div>
+        </div>
+        <div class="note" id="capacityCalc">mAh = Wh ÷ V × 1000 • ค่าความจุเป็นค่าประมาณตามแรงดันอ้างอิง</div>
+      </div>
+      <div class="card wide">
+        <div class="kicker">ข้อจำกัดการอ่านข้อมูล iOS</div>
+        <p class="lead">เว็บแอปไม่สามารถอ่าน Battery Health, Cycle Count, อุณหภูมิแบตเตอรี่ภายใน หรือความจุสุขภาพแบตเตอรี่ของ iPhone X โดยตรงได้ ค่าเปอร์เซ็นต์แบตเตอรี่ในหน้านี้จึงเป็นข้อมูลที่ผู้ใช้กรอกเอง</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="history" class="page hidden">
+    <div class="card">
+      <div class="kicker">Measurement Log</div>
+      <div class="actions"><button class="primary" id="csvBtn">Export CSV</button><button class="secondary" id="jsonBtn">Backup JSON</button><button class="danger" id="clearBtn">ล้างประวัติ</button></div>
+      <div style="overflow:auto;margin-top:12px"><table><thead><tr><th>เวลา</th><th>V</th><th>A</th><th>W</th><th>Wh*</th><th>Phone</th></tr></thead><tbody id="historyRows"><tr><td colspan="6" style="text-align:center;color:#91a4bb">ยังไม่มีข้อมูล</td></tr></tbody></table></div>
+      <p class="unit">* Wh เป็นพลังงานสะสมโดยประมาณจากช่วงเวลาระหว่างตัวอย่างที่บันทึก ค่าอาจคลาดเคลื่อนหากเว้นช่วงการบันทึกนาน</p>
+    </div>
+  </section>
+
+  <section id="settings" class="page hidden">
+    <div class="card">
+      <div class="kicker">Device Configuration</div>
+      <label>Power Bank</label><input value="Orsen by Eloop E43" readonly>
+      <label>อัตราค่าไฟฟ้า (บาท/kWh)</label><input id="tariff" type="number" value="5.80" step="0.01" min="0">
+      <label>ความจุที่ระบุบน Power Bank (mAh)</label><input id="ratedMah" type="number" min="0" placeholder="กรอกตามฉลากรุ่นของคุณ">
+      <label>พิกัดกำลังไฟสูงสุดรวมของ Power Bank (W)</label><input id="maxPower" type="number" value="45" step="1" min="1">
+      <label>แรงดันเซลล์อ้างอิง (V)</label><input id="cellVoltage" type="number" value="3.7" step="0.1">
+      <div class="note warning">กรุณาตรวจสอบค่าความจุและพิกัด Output จากฉลาก E43 ของเครื่องจริงก่อนกรอก โปรแกรมไม่สมมติสเปกของรุ่น</div>
+      <div class="actions"><button class="primary" id="saveSettings">บันทึกการตั้งค่า</button><button class="secondary" id="installHelp">วิธีติดตั้งบน iPhone</button></div>
+      <div class="note" id="installNote">เปิดเว็บแอปผ่าน HTTPS ใน Safari → กด Share → Add to Home Screen</div>
+    </div>
+  </section>
+  <div class="footer">BELLY ENGINEERING • POWER ANALYSIS SYSTEM • LOCAL DATA</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let logs=JSON.parse(localStorage.getItem('bellyPowerLogs')||'[]');
+let settings=JSON.parse(localStorage.getItem('bellyPowerSettings')||'{}');
+let startedAt=null, timerElapsed=0, lastSampleAt=null, energyWh=0, samples=[];
+function persist(){localStorage.setItem('bellyPowerLogs',JSON.stringify(logs));}
+function setTab(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+function num(id){return Number($(id).value)||0}
+function update(){
+ const v=num('voltage'),a=num('current'),w=v*a,phone=$('phone').value,maxW=num('maxPower')||45;
+ $('vOut').textContent=v.toFixed(2);$('aOut').textContent=a.toFixed(3);$('wOut').textContent=w.toFixed(2);$('whOut').textContent=energyWh.toFixed(3);
+ $('phoneOut').textContent=phone===''?'—':Number(phone)+'%';$('phoneBar').style.width=(phone===''?0:Math.max(0,Math.min(100,Number(phone))))+'%';
+ const ref=num('refVoltage')||3.7, mah=energyWh/ref*1000;
+ $('mahOut').textContent=Math.round(mah).toLocaleString();
+ const tariff=num('tariff')||5.8;$('costOut').textContent=(energyWh/1000*tariff).toFixed(4);
+ const elapsed=timerElapsed+(startedAt?Date.now()-startedAt:0);$('durationOut').textContent=fmt(elapsed);
+ let msg='รอข้อมูลจาก USB Power Meter';let cls='';
+ if(v>0&&a>0){if(w>maxW)msg=`กำลังไฟสูงกว่าพิกัด ${maxW} W ของ Power Bank: ตรวจสอบค่า V/A ที่กรอก สายชาร์จ และพอร์ต`;else if(w>maxW*0.9)msg=`กำลังไฟใกล้พิกัดสูงสุด (${w.toFixed(1)} จาก ${maxW} W): ตรวจสอบอุณหภูมิและสายชาร์จ`;else if(w<2)msg='กำลังไฟต่ำ: ตรวจสอบสาย พอร์ต และสถานะแบตเตอรี่';else msg='มีข้อมูลแรงดันและกระแสแล้ว • คำนวณกำลังไฟด้วย P = V × I';}
+ $('assessment').textContent=msg;
+ $('capacityCalc').textContent=`พลังงานสะสม ${energyWh.toFixed(3)} Wh ≈ ${Math.round(mah).toLocaleString()} mAh ที่ ${ref.toFixed(2)} V (ยังไม่ชดเชยการสูญเสีย)`;
+ draw();
+}
+function fmt(ms){let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function sample(){
+ const v=num('voltage'),a=num('current');if(v<=0||a<0){alert('กรุณากรอกแรงดันไฟฟ้าและกระแสให้ถูกต้อง');return}
+ const now=Date.now();if(lastSampleAt!==null){const dt=Math.max(0,(now-lastSampleAt)/3600000);energyWh+=v*a*dt;}lastSampleAt=now;
+ const entry={time:new Date(now).toISOString(),voltage:v,current:a,power:v*a,energyWh,phone:$('phone').value===''?null:num('phone'),temp:$('temp').value===''?null:num('temp'),memo:$('memo').value};
+ logs.unshift(entry);logs=logs.slice(0,1000);samples.unshift(entry);samples=samples.slice(0,30);persist();renderHistory();update();
+}
+$('sampleBtn').addEventListener('click',sample);
+$('startBtn').addEventListener('click',()=>{if(!startedAt)startedAt=Date.now();$('connectionStatus').textContent='● SESSION RUNNING';});
+$('stopBtn').addEventListener('click',()=>{if(startedAt){timerElapsed+=Date.now()-startedAt;startedAt=null;}$('connectionStatus').textContent='● SESSION PAUSED';update()});
+['voltage','current','phone','refVoltage','efficiency','tariff','maxPower'].forEach(id=>$(id).addEventListener('input',update));
+$('phone2').addEventListener('input',()=>{$('phone').value=$('phone2').value;update()});
+function draw(){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle='#243a52';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=i*h/5;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-8,y);ctx.stroke();}
+ const data=samples.slice().reverse();if(!data.length){ctx.fillStyle='#91a4bb';ctx.font='14px sans-serif';ctx.fillText('Waiting for meter samples',45,100);return}
+ const max=Math.max(5,...data.map(d=>d.power))*1.15;ctx.strokeStyle='#22d3ee';ctx.lineWidth=3;ctx.beginPath();
+ data.forEach((d,i)=>{let x=40+(w-55)*(data.length===1?1:i/(data.length-1)),y=h-18-(h-40)*(d.power/max);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#91a4bb';ctx.font='11px sans-serif';ctx.fillText(max.toFixed(1)+' W',5,14);ctx.fillText('0 W',8,h-8);
+}
+function renderHistory(){
+ const body=$('historyRows');if(!logs.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;color:#91a4bb">ยังไม่มีข้อมูล</td></tr>';return}
+ body.innerHTML=logs.slice(0,100).map(x=>`<tr><td>${new Date(x.time).toLocaleString('th-TH')}</td><td>${x.voltage.toFixed(2)}</td><td>${x.current.toFixed(3)}</td><td>${x.power.toFixed(2)}</td><td>${x.energyWh.toFixed(3)}</td><td>${x.phone===null?'—':x.phone+'%'}</td></tr>`).join('');
+}
+$('csvBtn').addEventListener('click',()=>{if(!logs.length){alert('ไม่มีข้อมูล');return}let rows=[['time','voltage_V','current_A','power_W','energy_Wh','phone_percent','temperature_C','memo'],...logs.map(x=>[x.time,x.voltage,x.current,x.power,x.energyWh,x.phone,x.temp,x.memo])];download('belly_power_log.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n'),'text/csv')});
+$('jsonBtn').addEventListener('click',()=>download('belly_power_backup.json',JSON.stringify({device:'Orsen by Eloop E43',logs,settings,exportedAt:new Date().toISOString()},null,2),'application/json'));
+$('clearBtn').addEventListener('click',()=>{if(confirm('ยืนยันลบประวัติทั้งหมดในเครื่องนี้?')){logs=[];samples=[];energyWh=0;lastSampleAt=null;persist();renderHistory();update()}});
+function download(name,data,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('saveSettings').addEventListener('click',()=>{settings={tariff:num('tariff'),ratedMah:num('ratedMah'),cellVoltage:num('cellVoltage'),maxPower:num('maxPower')};localStorage.setItem('bellyPowerSettings',JSON.stringify(settings));alert('บันทึกการตั้งค่าแล้ว')});
+if(settings.tariff!==undefined)$('tariff').value=settings.tariff;if(settings.ratedMah)$('ratedMah').value=settings.ratedMah;if(settings.cellVoltage)$('cellVoltage').value=settings.cellVoltage;if(settings.maxPower)$('maxPower').value=settings.maxPower;
+$('phoneStart').addEventListener('input',batteryCalc);$('phoneEnd').addEventListener('input',batteryCalc);
+function batteryCalc(){let a=num('phoneStart'),b=num('phoneEnd');$('batteryCalc').textContent=$('phoneStart').value!==''&&$('phoneEnd').value!==''?`ระดับแบตเตอรี่เปลี่ยนแปลง ${b-a} จุดเปอร์เซ็นต์`:'กรอกระดับเริ่มต้นและสิ้นสุดเพื่อคำนวณเปอร์เซ็นต์ที่เพิ่มขึ้น'}
+$('installHelp').addEventListener('click',()=>$('installNote').textContent='1) เปิด URL ที่โฮสต์ผ่าน HTTPS ใน Safari  2) กดปุ่ม Share  3) เลือก Add to Home Screen  4) กด Add • ต้องอยู่ใน Safari ไม่ใช่เบราว์เซอร์ในแอป');
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+renderHistory();update();
+</script>
+</body>
+</html>
